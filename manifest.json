@@ -1,0 +1,25 @@
+{
+  "name": "HLL Artillery — Fire Support Calculator",
+  "short_name": "HLL Arty",
+  "description": "Hell Let Loose tactical artillery calculator for iPhone with all 21 maps, both sides' HQ guns, custom buildable guns, HE & Smoke radii, and offline mode.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0d0c",
+  "theme_color": "#0b0e0d",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

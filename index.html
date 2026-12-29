@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>HLL Artillery — Fire Support Calculator</title>
+  <meta name="description" content="Hell Let Loose mobile tactical artillery calculator with all 21 maps, both sides' HQ guns, custom buildable guns, HE & Smoke damage/probability radii, and offline PWA support.">
+  <meta name="theme-color" content="#0b0e0d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HLL Arty">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ==================== STEP 1: MAP SELECTION ==================== -->
+    <section id="view-map" class="screen screen-wizard active" aria-label="Select Battlefield Map">
+      <header class="wizard-header">
+        <div class="brand-row">
+          <div class="brand-mark">
+            <span class="brand-tag">HELL LET LOOSE</span>
+            <h1 class="brand-title">ARTILLERY FIRE SUPPORT</h1>
+          </div>
+          <button id="btnOpenSettingsFromWizard" class="icon-btn" title="Offline & Settings" aria-label="Settings">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+        <div class="step-tracker">
+          <span class="step-pill active"><b>01</b> MAP</span>
+          <span class="step-sep">›</span>
+          <span class="step-pill"><b>02</b> SIDE</span>
+          <span class="step-sep">›</span>
+          <span class="step-pill"><b>03</b> GUN</span>
+          <span class="step-sep">›</span>
+          <span class="step-pill"><b>04</b> FIRE</span>
+        </div>
+      </header>
+
+      <div id="resumeBanner" class="resume-banner hidden">
+        <div class="resume-info">
+          <span class="resume-label">ACTIVE BATTERY</span>
+          <span id="resumeSummary" class="resume-summary"></span>
+        </div>
+        <button id="btnResumeSession" class="hll-btn hll-btn-gold">RESUME</button>
+      </div>
+
+      <div class="wizard-controls">
+        <div class="search-wrap">
+          <input id="mapSearchInput" type="search" placeholder="Search battlefield (e.g. Carentan, Kursk)..." autocomplete="off">
+        </div>
+        <div id="frontFilters" class="filter-pills">
+          <button class="filter-pill active" data-front="ALL">ALL (21)</button>
+          <button class="filter-pill" data-front="Western Front">WESTERN</button>
+          <button class="filter-pill" data-front="Eastern Front">EASTERN</button>
+          <button class="filter-pill" data-front="North Africa">NORTH AFRICA</button>
+        </div>
+      </div>
+
+      <div id="mapGrid" class="map-grid"></div>
+    </section>
+
+    <!-- ==================== STEP 2: SIDE SELECTION ==================== -->
+    <section id="view-side" class="screen screen-wizard" aria-label="Select Side">
+      <header class="wizard-header">
+        <div class="brand-row">
+          <button id="btnBackToMap" class="back-btn">‹ MAPS</button>
+          <div class="wizard-ctx">
+            <span class="brand-tag">STEP 02 · DEPLOYMENT</span>
+            <h2 id="sideScreenMapName" class="brand-title">SELECT SIDE</h2>
+          </div>
+          <div style="width:40px"></div>
+        </div>
+        <div class="step-tracker">
+          <span class="step-pill done"><b>01</b> MAP</span>
+          <span class="step-sep">›</span>
+          <span class="step-pill active"><b>02</b> SIDE</span>
+          <span class="step-sep">›</span>
+          <span class="step-pill"><b>03</b> GUN</span>
+          <span class="step-sep">›</span>
+          <span class="step-pill"><b>04</b> FIRE</span>
+        </div>
+      </header>
+
+      <div class="side-stage">
+        <div class="side-intro">CHOOSE YOUR FACTION TO LOAD ITS ARTILLERY BATTERY &amp; BALLISTIC TABLE</div>
+        <div id="sideCards" class="side-cards"></div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: GUN SELECTION ==================== -->
+    <section id="view-gun" class="screen screen-wizard" aria-label="Select Artillery Gun">
+      <header class="wizard-header">
+        <div class="brand-row">
+          <button id="btnBackToSide" class="back-btn">‹ SIDE</button>
+          <div class="wizard-ctx">
+            <span id="gunScreenSub" class="brand-tag">STEP 03 · BATTERY</span>
+            <h2 id="gunScreenTitle" class="brand-title">SELECT GUN</h2>
+          </div>
+          <div style="width:40px"></div>
+        </div>
+        <div class="step-tracker">
+          <span class="step-pill done"><b>01</b> MAP</span>
+          <span class="step-sep">›</span>
+          <span class="step-pill done"><b>02</b> SIDE</span>
+          <span class="step-sep">›</span>
+          <span class="step-pill active"><b>03</b> GUN</span>
+          <span class="step-sep">›</span>
+          <span class="step-pill"><b>04</b> FIRE</span>
+        </div>
+      </header>
+
+      <div class="gun-stage">
+        <div id="gunWeaponBanner" class="weapon-banner"></div>
+        <div class="gun-section-label">STATIC HQ ARTILLERY POSITIONS</div>
+        <div id="gunCards" class="gun-cards"></div>
+
+        <div class="gun-section-label">BUILDABLE / CUSTOM STATIC GUN (UPDATE 19+)</div>
+        <div id="customGunList" class="gun-cards"></div>
+        <button id="btnStartPlaceCustomGun" class="hll-btn hll-btn-outline full-width">
+          + PLACE CUSTOM GUN ON MAP
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: TACTICAL MAP & FIRING HUD ==================== -->
+    <section id="view-tactical" class="screen screen-tactical" aria-label="Tactical Map Targeting">
+      <!-- Top Breadcrumb Bar -->
+      <header class="tac-topbar">
+        <div class="tac-crumbs">
+          <button id="crumbMap" class="crumb-btn" title="Change Map"></button>
+          <span class="crumb-sep">›</span>
+          <button id="crumbSide" class="crumb-btn" title="Change Side"></button>
+          <span class="crumb-sep">›</span>
+          <button id="crumbGun" class="crumb-btn crumb-gun" title="Change Gun"></button>
+        </div>
+        <div class="tac-top-actions">
+          <button id="btnManualCalc" class="icon-btn" title="Manual Distance Calculator" aria-label="Manual Calculator">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="10" y2="11"/><line x1="14" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="10" y2="15"/><line x1="14" y1="15" x2="16" y2="15"/><line x1="8" y1="19" x2="16" y2="19"/></svg>
+          </button>
+          <button id="btnLayers" class="icon-btn" title="Map Layers & Shell Radii" aria-label="Layers">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </button>
+          <button id="btnSettings" class="icon-btn" title="Settings & Offline" aria-label="Settings">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Interactive Map Canvas Area -->
+      <div class="map-frame">
+        <div id="mapViewport" class="map-viewport"></div>
+
+        <!-- Floating Shell Selector & Compact Legend (Top-Left of map) -->
+        <div class="map-float-left">
+          <div class="shell-toggle" role="group" aria-label="Shell Type">
+            <button id="btnShellHE" class="shell-btn active" data-shell="HE">
+              <span class="shell-dot he"></span>HE <small>3M</small>
+            </button>
+            <button id="btnShellSmoke" class="shell-btn" data-shell="SMOKE">
+              <span class="shell-dot smoke"></span>SMOKE <small>5M</small>
+            </button>
+          </div>
+          <button id="btnToggleLegend" class="legend-chip" aria-expanded="false">
+            RADII &amp; PROB ▾
+          </button>
+          <div id="shellLegendCard" class="shell-legend-card hidden"></div>
+        </div>
+
+        <!-- Active Impact Timers Overlay (Top-Center) -->
+        <div id="timerStack" class="timer-stack"></div>
+
+        <!-- Floating Zoom & Targeting Controls (Right side of map, thumb friendly) -->
+        <div class="map-float-right">
+          <button id="btnZoomIn" class="map-fab" title="Zoom In" aria-label="Zoom In">+</button>
+          <div id="zoomReadout" class="zoom-badge">1.0×</div>
+          <button id="btnZoomOut" class="map-fab" title="Zoom Out" aria-label="Zoom Out">−</button>
+          <button id="btnZoomReset" class="map-fab" title="Fit Map" aria-label="Reset Zoom">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+          <button id="btnCrosshairMode" class="map-fab" title="Precision Crosshair Mode" aria-label="Crosshair Mode">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+          </button>
+          <button id="btnQuickCustomGun" class="map-fab map-fab-sm" title="Place Custom Static Gun" aria-label="Place Custom Gun">+G</button>
+        </div>
+
+        <!-- Crosshair Lock Action Bar (only visible in Crosshair Precision Mode) -->
+        <div id="crosshairBar" class="crosshair-bar hidden">
+          <span class="crosshair-hint">PAN &amp; ZOOM TO AIM RETICLE</span>
+          <button id="btnLockCrosshair" class="hll-btn hll-btn-gold">LOCK TARGET</button>
+        </div>
+      </div>
+
+      <!-- Bottom Sticky Firing Solution HUD -->
+      <footer class="firing-hud">
+        <div class="hud-primary-row">
+          <div class="hud-metric hud-metric-mil">
+            <span class="metric-label">ELEVATION</span>
+            <span id="hudMil" class="metric-value">---</span>
+            <span class="metric-unit">MIL</span>
+          </div>
+          <div class="hud-metric hud-metric-bearing">
+            <span class="metric-label">BEARING</span>
+            <span id="hudBearing" class="metric-value">---</span>
+            <span class="metric-unit">DEG</span>
+          </div>
+          <div class="hud-metric hud-metric-meta">
+            <div class="meta-line"><span>DIST</span><strong id="hudDist">---</strong></div>
+            <div class="meta-line"><span>GRID</span><strong id="hudGrid">---</strong></div>
+            <div class="meta-line"><span>TIME</span><strong id="hudTime">24.5s</strong></div>
+          </div>
+          <button id="btnFireTimer" class="fire-btn" disabled title="Start 24.5s Shell Impact Timer">
+            <span class="fire-btn-main">FIRE</span>
+            <span class="fire-btn-sub">24.5s</span>
+          </button>
+        </div>
+
+        <div id="hudRangeBanner" class="hud-range-banner hidden"></div>
+
+        <!-- All Guns Quick Comparison Strip -->
+        <div id="gunStrip" class="gun-strip" aria-label="All Guns Firing Solutions"></div>
+
+        <!-- Compact Action Row -->
+        <div class="hud-footer-actions">
+          <button id="btnPinTarget" class="hud-chip-btn" disabled>★ PIN TARGET</button>
+          <button id="btnSavedTargets" class="hud-chip-btn">SAVED (<span id="savedCount">0</span>)</button>
+          <button id="btnShellInfo" class="hud-chip-btn">SHELL RADII</button>
+          <button id="btnClearTarget" class="hud-chip-btn" disabled>CLEAR</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== MODAL / BOTTOM SHEETS ==================== -->
+    <div id="sheetBackdrop" class="sheet-backdrop hidden"></div>
+
+    <!-- Manual Distance Calculator Sheet -->
+    <div id="sheetManual" class="bottom-sheet hidden" role="dialog" aria-label="Manual Distance Calculator">
+      <div class="sheet-header">
+        <div>
+          <span class="sheet-kicker">MANUAL CONVERSION</span>
+          <h3 id="manualFactionTitle">US / GERMANY BALLISTICS</h3>
+        </div>
+        <button class="sheet-close" data-close-sheet>×</button>
+      </div>
+      <div class="sheet-body">
+        <div class="manual-factions" id="manualFactionPills">
+          <button class="filter-pill" data-faction="US">US / GER</button>
+          <button class="filter-pill" data-faction="RUS">SOVIET</button>
+          <button class="filter-pill" data-faction="GB">UK / CAN</button>
+        </div>
+        <div class="manual-display">
+          <div class="manual-box">
+            <span class="metric-label">DISTANCE (100–1600m)</span>
+            <span id="manualDistDisplay" class="manual-val">0<small>m</small></span>
+          </div>
+          <div class="manual-box manual-box-mil">
+            <span class="metric-label">ELEVATION</span>
+            <span id="manualMilDisplay" class="manual-val">---<small>MIL</small></span>
+          </div>
+        </div>
+        <div class="manual-steppers">
+          <button class="step-btn" data-delta="-50">-50m</button>
+          <button class="step-btn" data-delta="-25">-25m</button>
+          <button class="step-btn" data-delta="-10">-10m</button>
+          <button class="step-btn" data-delta="10">+10m</button>
+          <button class="step-btn" data-delta="25">+25m</button>
+          <button class="step-btn" data-delta="50">+50m</button>
+        </div>
+        <div class="numpad" id="manualNumpad">
+          <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+          <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+          <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+          <button data-key="C" class="num-alt">CLR</button><button data-key="0">0</button><button data-key="BS" class="num-alt">⌫</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layers & Shell Radii Sheet -->
+    <div id="sheetLayers" class="bottom-sheet hidden" role="dialog" aria-label="Map Layers and Shell Radii">
+      <div class="sheet-header">
+        <div>
+          <span class="sheet-kicker">TACTICAL OVERLAYS</span>
+          <h3>LAYERS &amp; SHELL RADII</h3>
+        </div>
+        <button class="sheet-close" data-close-sheet>×</button>
+      </div>
+      <div class="sheet-body">
+        <div class="toggle-list">
+          <label class="toggle-row"><span>A–J / 1–10 Grid &amp; Keypad</span><input type="checkbox" id="chkGrid" checked></label>
+          <label class="toggle-row"><span>Warfare Strongpoints</span><input type="checkbox" id="chkStrongpoints" checked></label>
+          <label class="toggle-row"><span>Gun Min (100m) &amp; Max (1600m) Range</span><input type="checkbox" id="chkRangeArcs" checked></label>
+          <label class="toggle-row"><span>Shell Damage / Effect Radii (HE &amp; Smoke)</span><input type="checkbox" id="chkShellRadii" checked></label>
+          <label class="toggle-row"><span>Impact Probability Rings (50% &amp; 100%)</span><input type="checkbox" id="chkProbRings" checked></label>
+          <label class="toggle-row"><span>Danger Close / Max Envelope (50m)</span><input type="checkbox" id="chkDangerClose" checked></label>
+          <label class="toggle-row"><span>Enemy HQ Guns (Counter-Battery)</span><input type="checkbox" id="chkEnemyGuns"></label>
+        </div>
+        <div id="shellDetailsTable" class="shell-details-table"></div>
+      </div>
+    </div>
+
+    <!-- Saved Targets Sheet -->
+    <div id="sheetSaved" class="bottom-sheet hidden" role="dialog" aria-label="Saved Targets">
+      <div class="sheet-header">
+        <div>
+          <span class="sheet-kicker">FIRE MISSIONS</span>
+          <h3>SAVED TARGETS</h3>
+        </div>
+        <button class="sheet-close" data-close-sheet>×</button>
+      </div>
+      <div class="sheet-body">
+        <div id="savedTargetsList" class="saved-list"></div>
+      </div>
+    </div>
+
+    <!-- Settings & Offline PWA Sheet -->
+    <div id="sheetSettings" class="bottom-sheet hidden" role="dialog" aria-label="Settings and Offline Mode">
+      <div class="sheet-header">
+        <div>
+          <span class="sheet-kicker">SYSTEM &amp; OFFLINE</span>
+          <h3>SETTINGS</h3>
+        </div>
+        <button class="sheet-close" data-close-sheet>×</button>
+      </div>
+      <div class="sheet-body">
+        <div class="toggle-list">
+          <label class="toggle-row"><span>Keep iPhone Screen Awake</span><input type="checkbox" id="chkWakeLock"></label>
+          <label class="toggle-row"><span>Impact Timer Sound Cue</span><input type="checkbox" id="chkSound" checked></label>
+        </div>
+
+        <div class="offline-box">
+          <div class="offline-title">OFFLINE MAP STORAGE (PWA)</div>
+          <p class="offline-desc">Maps are automatically cached when opened. Download all 21 maps (~26 MB) now to use completely offline on iPhone.</p>
+          <button id="btnCacheAllMaps" class="hll-btn hll-btn-gold full-width">DOWNLOAD ALL 21 MAPS FOR OFFLINE</button>
+          <div id="offlineProgress" class="offline-progress hidden"></div>
+        </div>
+
+        <div class="about-box">
+          <p><strong>HLL Artillery Fire Support</strong> — Non-commercial fan utility for <em>Hell Let Loose</em>.</p>
+          <p>Ballistic tables &amp; map coordinate data adapted from MIT-licensed community datasets (<code>l1tku/hll-arty-map-calculator</code>). Tactical map imagery remains property of Team17 / Expression Games / Black Matter.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

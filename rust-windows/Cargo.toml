@@ -1,0 +1,16 @@
+[package]
+name = "hll-arty-windows"
+version = "1.0.0"
+edition = "2021"
+description = "Hell Let Loose Artillery Fire Support Calculator — Pure Rust native Windows app"
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+image = { version = "0.25", default-features = false, features = ["webp", "png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
